@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Harness Advisor</title>
+  <link rel="stylesheet" href="./panel.css">
+  <script type="module" src="./panel.mjs"></script>
+</head>
+<body>
+<main>
+  <h1>Harness Advisor</h1>
+  <p>Compare harnesses from recorded trials and launch with the evaluated model and effort.</p>
+  <button id="example" type="button">Try the public Qwen example</button>
+  <form id="analyze">
+    <label>Local trial CSV or CSV.gz<input name="path" required placeholder="/path/to/trials.csv.gz"></label>
+    <div class="grid">
+      <label>Evaluated model ID<input name="model" required placeholder="Qwen/Qwen4-35B-A3B-FP8"></label>
+      <label>Reasoning effort<input name="effort" required value="high"></label>
+      <label>Benchmark<input name="benchmark" required placeholder="deep-swe"></label>
+      <label>Candidate harnesses<input name="harnesses" placeholder="All in the selected cohort"></label>
+      <label>Allowed success loss, percentage points<input name="maxLoss" type="number" min="0" max="100" step="any" value="2"></label>
+      <label>Mean latency limit, seconds<input name="maxSeconds" type="number" min="0" step="any" placeholder="No limit"></label>
+      <label>Mean cost limit, USD per task<input name="maxCost" type="number" min="0" step="any" placeholder="No limit"></label>
+    </div>
+    <details>
+      <summary>Local executables</summary>
+      <label>Orca CLI executable<input name="orca" placeholder="Orca session CLI, or an absolute path"></label>
+    </details>
+    <div class="actions"><button type="submit">Analyze trials</button><button type="button" id="refresh" hidden>Recompute</button></div>
+  </form>
+  <p id="status" role="status" aria-live="polite"></p>
+  <section id="evidence" hidden aria-labelledby="recommendation">
+    <h2 id="recommendation"></h2>
+    <p id="coverage"></p>
+    <details open>
+      <summary>Comparison</summary>
+      <div class="scroll">
+      <table>
+        <thead><tr><th>Harness</th><th>Success</th><th>Cost/task</th><th>Mean time</th><th>Eligibility</th></tr></thead>
+        <tbody id="candidates"></tbody>
+      </table>
+      </div>
+    </details>
+    <form id="launch" hidden>
+      <label id="provider-label">DeepSeek Harness provider<input name="provider" placeholder="Provider ID configured in DeepSeek Harness"></label>
+      <label>Local Orca worktree path <small>(optional)</small><input name="workspace" placeholder="Current worktree"></label>
+      <label>Initial task prompt<textarea name="prompt" rows="3"></textarea></label>
+      <button type="submit">Launch recommended harness</button>
+    </form>
+    <p id="unavailable"></p>
+  </section>
+</main>
+</body>
+</html>

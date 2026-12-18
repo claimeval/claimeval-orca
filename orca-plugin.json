@@ -1,0 +1,19 @@
+{
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "claimeval-harness-advisor",
+  "name": "claimeval Harness Advisor",
+  "version": "0.2.0",
+  "publisher": "claimeval",
+  "description": "Compare matched harness trials and launch the recommended harness with a pinned model and reasoning effort.",
+  "license": "MIT",
+  "engines": { "orca": ">=1.4.314" },
+  "pluginApi": 1,
+  "main": "worker.mjs",
+  "contributes": {
+    "panels": [
+      { "id": "advisor", "title": "Harness Advisor", "icon": "blocks", "entry": "panel.html" }
+    ]
+  },
+  "capabilities": [{ "kind": "workspace:read" }, { "kind": "storage:own" }]
+}
