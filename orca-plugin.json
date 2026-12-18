@@ -3,7 +3,7 @@
   "execution": "trusted-worker",
   "id": "claimeval-harness-advisor",
   "name": "claimeval Harness Advisor",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "claimeval",
   "description": "Compare matched harness trials and launch the recommended harness with a pinned model and reasoning effort.",
   "license": "MIT",

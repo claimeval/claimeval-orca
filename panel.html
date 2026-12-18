@@ -13,11 +13,32 @@
   <p>Compare harnesses from recorded trials and launch with the evaluated model and effort.</p>
   <button id="example" type="button">Try the public Qwen example</button>
   <form id="analyze">
-    <label>Local trial CSV or CSV.gz<input name="path" required placeholder="/path/to/trials.csv.gz"></label>
+    <label>Evidence source
+      <select name="source">
+        <option value="leaderboard">Public Harness Leaderboard</option>
+        <option value="local">Local trial file</option>
+      </select>
+    </label>
+    <fieldset id="leaderboard-fields">
+      <legend>Public leaderboard</legend>
+      <div class="grid">
+        <label>Model<select id="board-model" required></select></label>
+        <label>Reasoning effort<select id="board-effort" required></select></label>
+        <label>Benchmark<select id="board-benchmark" required></select></label>
+      </div>
+      <div class="actions board-actions"><button type="button" id="reload-board">Refresh leaderboard</button></div>
+      <p id="board-detail"></p>
+    </fieldset>
+    <fieldset id="local-fields" hidden disabled>
+      <legend>Local trials</legend>
+      <label>Local trial CSV or CSV.gz<input name="path" required placeholder="/path/to/trials.csv.gz"></label>
+      <div class="grid">
+        <label>Evaluated model ID<input name="model" required placeholder="Qwen/Qwen4-35B-A3B-FP8"></label>
+        <label>Reasoning effort<input name="effort" required value="high"></label>
+        <label>Benchmark<input name="benchmark" required placeholder="deep-swe"></label>
+      </div>
+    </fieldset>
     <div class="grid">
-      <label>Evaluated model ID<input name="model" required placeholder="Qwen/Qwen4-35B-A3B-FP8"></label>
-      <label>Reasoning effort<input name="effort" required value="high"></label>
-      <label>Benchmark<input name="benchmark" required placeholder="deep-swe"></label>
       <label>Candidate harnesses<input name="harnesses" placeholder="All in the selected cohort"></label>
       <label>Allowed success loss, percentage points<input name="maxLoss" type="number" min="0" max="100" step="any" value="2"></label>
       <label>Mean latency limit, seconds<input name="maxSeconds" type="number" min="0" step="any" placeholder="No limit"></label>

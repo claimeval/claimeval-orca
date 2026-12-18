@@ -9,8 +9,8 @@ form { display: grid; gap: 12px; }
 .grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
 label { display: grid; gap: 4px; font-weight: 600; }
 label small { font-weight: normal; }
-input, textarea, button { font: inherit; border: 1px solid GrayText; border-radius: 5px; padding: 7px; }
-input, textarea { min-width: 0; background: Field; color: FieldText; }
+input, textarea, select, button { font: inherit; border: 1px solid GrayText; border-radius: 5px; padding: 7px; }
+input, textarea, select { min-width: 0; background: Field; color: FieldText; }
 button { justify-self: start; cursor: pointer; }
 button[type="submit"] { color: HighlightText; background: Highlight; border-color: Highlight; }
 button:disabled { opacity: .6; cursor: default; }
@@ -28,3 +28,8 @@ tr[data-selected] { font-weight: 650; }
 [hidden] { display: none !important; }
 
 #example { margin-bottom: 14px; }
+
+fieldset { border: 1px solid GrayText; border-radius: 5px; min-width: 0; margin: 0; padding: 8px; }
+legend { font-weight: 600; }
+.board-actions { margin: 8px 0; }
+#board-detail { margin-bottom: 0; }

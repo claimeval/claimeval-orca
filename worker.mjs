@@ -7,6 +7,7 @@ import { performance } from 'node:perf_hooks'
 import { promisify } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import { adviseTrials, readTrialCsv } from './advisor.mjs'
+import { makeLeaderboard } from './leaderboard.mjs'
 
 const execute = promisify(execFile)
 const launchAdapters = {
@@ -14,11 +15,12 @@ const launchAdapters = {
   codex: { agent: 'codex', surface: 'terminal', outcome: 'terminal' }
 }
 const example = {
+  source: 'local',
   path: fileURLToPath(new URL('./examples/qwen-deepswe.csv', import.meta.url)),
   model: 'Qwen/Qwen4-35B-A3B-FP8',
   effort: 'high',
   benchmark: 'deep-swe',
-  harnesses: 'codex, deepseek-harness, goose, pi',
+  harnesses: '',
   maxLoss: 2,
   maxSeconds: '',
   maxCost: ''
@@ -67,14 +69,16 @@ async function orcaExecutable(override) {
 }
 
 function normalize(input) {
-  const path = requiredString(input.path, 'trial CSV path')
-  if (!isAbsolute(path)) throw new Error('Use an absolute path to a local trial CSV.')
+  const source = input.source || 'local'
+  if (source !== 'local' && source !== 'leaderboard') throw new Error('Unknown evidence source.')
+  const path = source === 'local' ? requiredString(input.path, 'trial CSV path') : undefined
+  if (path && !isAbsolute(path)) throw new Error('Use an absolute path to a local trial CSV.')
   const model = requiredString(input.model, 'evaluated model ID')
   const effort = requiredString(input.effort, 'reasoning effort')
   const benchmark = requiredString(input.benchmark, 'benchmark name')
   const harnesses = [...new Set(String(input.harnesses ?? '').split(',').map(h => h.trim()).filter(Boolean))].sort()
   return {
-    path, model, effort, benchmark, harnesses,
+    source, path, model, effort, benchmark, harnesses,
     maxLoss: numberSetting(input.maxLoss, 'success-loss percentage', 100) ?? 2,
     maxSeconds: numberSetting(input.maxSeconds, 'latency cap'),
     maxCost: numberSetting(input.maxCost, 'cost cap')
@@ -112,6 +116,7 @@ async function invoke(program, argv, timeout, signal) {
 }
 
 export default function activate(orca) {
+  const leaderboard = makeLeaderboard()
   let current
   let analyzing = false
   let launching = false
@@ -120,29 +125,33 @@ export default function activate(orca) {
     evidence: current?.summary ?? null
   }))
 
+  orca.panels.handle('advisor.catalog', (input, context) => leaderboard.list(Boolean(input?.refresh), context?.signal))
+
   async function analyze(input, context) {
     if (analyzing || launching) throw new Error('Wait for the current operation to finish.')
     analyzing = true
     try {
+      const start = performance.now()
       const config = normalize(input)
-      const key = await evidenceKey(config)
+      const selection = config.source === 'leaderboard' ? await leaderboard.select(config, context?.signal) : null
+      const key = selection ? JSON.stringify([config, selection.fingerprint]) : await evidenceKey(config)
       if (current?.key === key && !input.refresh) return { ...current.summary, cached: true }
       current = undefined
-      const start = performance.now()
-      const csv = await readTrialCsv(config.path)
+      const csv = selection ? await leaderboard.trials(selection, context?.signal) : await readTrialCsv(config.path)
       context?.signal?.throwIfAborted()
       const report = adviseTrials(csv, config)
       if (report.kind !== 'harness_advice' || report.model !== config.model ||
           report.effort !== config.effort || report.benchmark !== config.benchmark) {
         throw new Error('The advisor returned evidence for a different cohort.')
       }
-      if (key !== await evidenceKey(config)) throw new Error('The trial CSV changed during analysis. Run the advisor again.')
+      if (!selection && key !== await evidenceKey(config)) throw new Error('The trial CSV changed during analysis. Run the advisor again.')
       const summary = {
         report, ticket: randomUUID(), analysisMs: Math.round(performance.now() - start),
+        source: selection ? { kind: 'leaderboard', release: selection.release } : { kind: 'local' },
         cached: false, launchSupported: Object.hasOwn(launchAdapters, report.recommended_harness)
       }
       await orca.storage.set('inputs', Object.fromEntries(
-        ['path', 'model', 'effort', 'benchmark', 'harnesses', 'orca', 'provider',
+        ['source', 'path', 'model', 'effort', 'benchmark', 'harnesses', 'orca', 'provider',
           'workspace', 'maxLoss', 'maxSeconds', 'maxCost'].map(k => [k, input[k] ?? ''])
       ))
       current = { key, config, summary }
@@ -170,7 +179,7 @@ export default function activate(orca) {
       if (!Object.hasOwn(launchAdapters, report.recommended_harness)) {
         throw new Error('This harness has no verified Orca launch adapter.')
       }
-      if (current.key !== await evidenceKey(current.config)) {
+      if (current.config.source === 'local' && current.key !== await evidenceKey(current.config)) {
         current = undefined
         throw new Error('The trial CSV changed. Recompute and review the evidence.')
       }
